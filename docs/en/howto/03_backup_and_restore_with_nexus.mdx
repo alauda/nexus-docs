@@ -172,7 +172,7 @@ nexus-backup
 
 ### After Successful Backup, Restore the nexus instance service
 
-Go to the `Administrator` -> `Marketplace` -> `Operator Hub` page, switch to the target cluster, and then redeploy the `Alauda Build of Nexus` Operator.
+Go to the `Administrator` -> `Marketplace` -> `Operator Hub` page, switch to the target cluster, and then redeploy the `Alauda Toolchain Artifact Repository E1` Operator.
 
 ## Restore
 
@@ -257,7 +257,7 @@ After confirming data has been restored and the instance works as expected, remo
 kubectl -n $NEXUS_NAMESPACE exec -it ${POD_NAME} -- rm -rf /nexus-data/restore-from-backup
 ```
 
-Go to the `Administrator` -> `Marketplace` -> `Operator Hub` page, switch to the target cluster, and then redeploy the `Alauda Build of Nexus` Operator.
+Go to the `Administrator` -> `Marketplace` -> `Operator Hub` page, switch to the target cluster, and then redeploy the `Alauda Toolchain Artifact Repository E1` Operator.
 
 Login in Nexus Web, check that all repositories and data are intact.
 
@@ -297,4 +297,10 @@ java.lang.RuntimeException: java.nio.file.AccessDeniedException: /nexus
 
 This indicates that Nexus does not have permission to write to the specified backup location. Ensure that the backup directory under `/nexus-data`.
 
-Go to the `Administrator` -> `Marketplace` -> `Operator Hub` page, switch to the target cluster, and then redeploy the `Alauda Build of Nexus` Operator, and Navigate to nexus web, modify the backup task to use a directory under `/nexus-data`, such as `/nexus-data/backup`.
+Go to the `Administrator` -> `Marketplace` -> `Operator Hub` page, switch to the target cluster, and then redeploy the `Alauda Toolchain Artifact Repository E1` Operator, and Navigate to nexus web, modify the backup task to use a directory under `/nexus-data`, such as `/nexus-data/backup`.
+
+---
+
+Sonatype and Nexus Repository are trademarks of Sonatype, Inc.
+
+Alauda is an independent vendor. This product is not affiliated with, endorsed by, or sponsored by Sonatype, Inc. All trademarks are the property of their respective owners and are used here for identification purposes only.

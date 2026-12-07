@@ -5,15 +5,16 @@ weight: 40
 # Release Notes
 
 ::: tip
-The maintenance period for version **v3.76.z** is from April 8, 2025 to April 8, 2026. 
+The maintenance period for version **v3.76.z** is from April 8, 2025 to August 30, 2027.
 :::
 
 ## Compatibility and support matrix
 
-The following table shows the compatibility and support matrix between the Alauda Build of Nexus operator and ACP versions.
+The following table shows the compatibility and support matrix between the Alauda Toolchain Artifact Repository E1 operator and ACP versions.
 
-| Alauda Build of Nexus Operator Version | Nexus Version |  ACP Version |
+| Alauda Toolchain Artifact Repository E1 Operator Version | Nexus Version |  ACP Version |
 | --------------------------------- | --------------- | --------------- |
+| v3.76.14                           | v3.76.0         | v4.0,v4.1,v4.2,v4.3,v4.4,v4.5 |
 | v3.76.13                           | v3.76.0         | v4.0,v4.1,v4.2,v4.3,v4.4 |
 | v3.76.12                           | v3.76.0         | v4.0,v4.1,v4.2,v4.3 |
 | v3.76.11                           | v3.76.0         | v4.0,v4.1,v4.2,v4.3 |
@@ -21,6 +22,31 @@ The following table shows the compatibility and support matrix between the Alaud
 | v3.76.9                           | v3.76.0         | v4.0,v4.1,v4.2 |
 | v3.76.8                           | v3.76.0         | v4.0,v4.1 |
 | v3.76.7                           | v3.76.0         | v4.0,v4.1 |
+
+
+## v3.76.14
+
+### Features and Enhancements
+
+**Gateway API Support:** A Nexus instance can now be exposed through the Gateway API instead of an Ingress. Choose Gateway API as the network type in the instance template and name an existing `Gateway` in the instance namespace; the operator then creates and maintains an `HTTPRoute` for the instance domain, and no Ingress controller is required. Both HTTP and HTTPS are supported, with TLS terminated by the `Gateway` listener. See [Gateway API Access](../install/03_nexus_deploy.md#gateway-api-access) for a new instance, and [Migrate an Existing Instance from Ingress to Gateway API](../howto/06_migrate_ingress_to_gateway.mdx) to move an instance that already uses an Ingress.
+
+**ACP Compatibility:** This release adds support for ACP v4.5.
+
+**Product Naming:** The product is now presented as Alauda Toolchain Artifact Repository E1 in the catalog, the operator description, the instance templates and the documentation, and the documentation carries the Sonatype trademark attribution. Resource names, CRDs, APIs and configuration keys are unchanged, so existing instances are not affected.
+
+**Source Availability:** The operator description now states where the source of the Nexus Repository build shipped with this product is published: https://github.com/AlaudaDevops/nexus-build
+
+**Security Updates:** This release includes important security patches across the operator, the Nexus runtime image and their bundled dependencies (including Jackson, BouncyCastle, Apache FreeMarker, curl, Guava, and MyBatis/OGNL), and rebuilds the operator and console plugin images on a current Debian 13 base with up-to-date tzdata. See Security Errata `ASA-2026:TODO` for the full CVE list.
+
+### Fixed Issues
+
+
+{/* release-notes-for-bugs?template=fixed&project=DEVOPS&version=v3.76.14 */}
+
+
+### Known Issues
+
+{/* release-notes-for-bugs?template=unfixed&project=DEVOPS&version=v3.76.14 */}
 
 
 ## v3.76.13
@@ -131,9 +157,9 @@ The following table shows the compatibility and support matrix between the Alaud
 
 ### Features and Enhancements
 
-#### Alauda Build of Nexus
+#### Alauda Toolchain Artifact Repository E1
 
-Includes Alauda Build of Nexus v3.76.7 operator that deploys Nexus Repository Manager Community Edition.
+Includes Alauda Toolchain Artifact Repository E1 v3.76.7 operator that deploys Nexus Repository Manager Community Edition.
 
 Includes deployment using the following templates:
 
@@ -152,3 +178,9 @@ To know more about Nexus Repository Manager v3.76 features, please visit [Nexus 
 ### Known Issues
 
 {/* release-notes-for-bugs?template=unfixed&project=DEVOPS&version=v3.76.7 */}
+
+---
+
+Sonatype and Nexus Repository are trademarks of Sonatype, Inc.
+
+Alauda is an independent vendor. This product is not affiliated with, endorsed by, or sponsored by Sonatype, Inc. All trademarks are the property of their respective owners and are used here for identification purposes only.

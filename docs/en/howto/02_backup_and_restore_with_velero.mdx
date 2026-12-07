@@ -36,7 +36,7 @@ If you need to back up instances that use HostPath storage, refer to [How to bac
 5. Uninstall nexus operator from the cluster.
     ```bash
     kubectl get subscription --all-namespaces | grep nexus-ce-operator | awk '{print "kubectl delete subscription "$2" -n "$1}' | sh
-    
+
     # Output:
     # subscription.operators.coreos.com "nexus-ce-operator" deleted
     ```
@@ -360,7 +360,7 @@ kubectl get backup -n cpaas-system -o jsonpath="{range .items[*]}{.metadata.name
 
 #### After Successful Backup, Restore the nexus instance service
 
-Go to the `Administrator` -> `Marketplace` -> `Operator Hub` page, switch to the target cluster, and then redeploy the `Alauda Build of Nexus` Operator.
+Go to the `Administrator` -> `Marketplace` -> `Operator Hub` page, switch to the target cluster, and then redeploy the `Alauda Toolchain Artifact Repository E1` Operator.
 
 ## Restore
 
@@ -610,7 +610,7 @@ The new instance CR resource may need the following modifications. Please adjust
 
 #### Deploy Nexus operator from the cluster.
 
-Go to the `Administrator` view, `Marketplace -> OperatorHub` page, and redeploy the `Alauda Build of Nexus` Operator.
+Go to the `Administrator` view, `Marketplace -> OperatorHub` page, and redeploy the `Alauda Toolchain Artifact Repository E1` Operator.
 
 After the Operator is deployed, it will deploy the new instance according to the Nexus CR. You can view the progress on the instance details page.
 
@@ -665,3 +665,8 @@ parameters:
 - Both resources must exist in the cluster
 - The CSI driver must support snapshot operations
 
+---
+
+Sonatype and Nexus Repository are trademarks of Sonatype, Inc.
+
+Alauda is an independent vendor. This product is not affiliated with, endorsed by, or sponsored by Sonatype, Inc. All trademarks are the property of their respective owners and are used here for identification purposes only.

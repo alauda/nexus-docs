@@ -1,10 +1,10 @@
 # Documentation Sync Information
 
-- **Last synced**: 2026-11-02 08:48:36 UTC
+- **Last synced**: 2026-12-07 03:00:37 UTC
 - **Source repository**: alaudadevops/nexus-ce-operator
-- **Source commit**: [58bc9878e086ab95e541960618dac05d06f65896](https://github.com/alaudadevops/nexus-ce-operator/commit/58bc9878e086ab95e541960618dac05d06f65896)
+- **Source commit**: [7e90ca0f9528d44266c0347b9b206710c8e0d81c](https://github.com/alaudadevops/nexus-ce-operator/commit/7e90ca0f9528d44266c0347b9b206710c8e0d81c)
 - **Triggered by**: kycheng
-- **Workflow run**: [#56](https://github.com/alaudadevops/nexus-ce-operator/actions/runs/41415737881)
+- **Workflow run**: [#57](https://github.com/alaudadevops/nexus-ce-operator/actions/runs/47739359013)
 
 ## Files synced:
 - docs/

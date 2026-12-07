@@ -1,6 +1,6 @@
 ---
-title: "Nexus Instance Deployment"
-description: "Nexus Repository is the single source of truth for all your internal and third-party binaries, components, packages, and AI models."
+title: "Instance Deployment"
+description: "Subscribe to the operator and deploy an Alauda Toolchain Artifact Repository E1 instance."
 weight: 200
 ---
 
@@ -36,47 +36,6 @@ Nexus supports various resource configurations to accommodate different customer
 
 1. The Nexus Operator provided by the platform is based on the community's official Nexus Chart, with enhanced enterprise capabilities such as security vulnerability fixes. It is fully compatible with the community version in terms of functionality, and in terms of user experience, it enhances the convenience of Nexus deployment through optional, customizable templates and other methods.
 
-### Resource Planning \{#resource-planning}
-
-A Nexus instance runs as a single Pod with one Nexus container and three log containers. Plan the resources of the Nexus container. The log containers need few resources and can keep their default configuration (each container has a limit of 0.2 CPU cores and 512 Mi memory).
-
-For a production instance, set the resource limits of the Nexus container to at least:
-
-- CPU: 4 cores
-- Memory: 8 Gi
-
-Sonatype requires at least 8 GB of memory and a JVM heap of at least 2703 MB for Nexus Repository. For details, refer to [Sonatype Nexus Repository System Requirements](https://help.sonatype.com/en/sonatype-nexus-repository-system-requirements.html) and [Nexus Repository Memory Overview](https://help.sonatype.com/en/nexus-repository-memory-overview.html).
-
-#### JVM Memory Settings \{#jvm-memory-settings}
-
-The memory used by the Nexus container consists of the JVM heap, the JVM direct memory, and other JVM memory such as metaspace, thread stacks, and code cache. The total must stay below the memory limit of the container; otherwise, the container is terminated with `OOMKilled`.
-
-By default, the chart sets the heap to 2703 MB (`install4jAddVmParams: "-Xms2703m -Xmx2703m"`). Because `-XX:MaxDirectMemorySize` is not set, the JVM allows as much direct memory as the heap, so the heap and the direct memory can reach about 5.3 GB in total. With a memory limit of 8 Gi, this is just within the two-thirds of the memory limit that Sonatype recommends for the heap plus the direct memory, which leaves little room for the rest of the JVM. When you set the JVM memory, keep the heap plus the direct memory within two-thirds of the memory limit.
-
-For a memory limit of 8 Gi, you can use a 3 GB heap and 2 GB of direct memory. This gives the heap more memory than the default and sets an explicit cap on the direct memory, while the total stays within two-thirds of the limit:
-
-```yaml
-spec:
-  helmValues:
-    statefulset:
-      container:
-        resources:
-          limits:
-            cpu: 4
-            memory: "8Gi"
-        env:
-          install4jAddVmParams: "-Xms3g -Xmx3g -XX:MaxDirectMemorySize=2g"
-```
-
-- Set `-Xms` and `-Xmx` to the same value.
-- If you increase the memory limit, increase the heap and the direct memory as well, and keep their sum within two-thirds of the memory limit.
-
-### Database and Supported Scale \{#database-and-supported-scale}
-
-The deployment described in this document uses the embedded H2 database. The H2 database and the file blob stores are both stored in the `/nexus-data` volume of the instance.
-
-According to Sonatype, Nexus Repository with the embedded H2 database supports up to 100,000 components or 200,000 requests per day. Workloads beyond these limits are not supported, and the instance may become unstable. Estimate the number of components and the daily request volume before deployment. For details, refer to [Sonatype Nexus Repository System Requirements](https://help.sonatype.com/en/sonatype-nexus-repository-system-requirements.html) and [Nexus Repository Database](https://help.sonatype.com/en/database-options.html).
-
 ## Instance Deployment
 
 ### Deploying from the `Quick Start Template`
@@ -93,9 +52,9 @@ Complete the deployment by filling in the relevant information according to the 
 
 This template is used to quickly create a Production Nexus instance, suitable for production scenarios, recommended for production environments.
 
-- Compute resources: the template sets requests of 4 CPU cores and 8 Gi memory and limits of 6 CPU cores and 12 Gi memory for the Nexus container, and keeps the default JVM memory (2703 MB heap). These values meet the requirements in [Resource Planning](#resource-planning). If you change the memory limit, adjust the JVM memory as described in [JVM Memory Settings](#jvm-memory-settings).
+- Compute resources: 4 CPU cores, 8 Gi memory
 - Storage: Use PVC storage, configure the storage class
-- Network access: Use Domain to access the service.
+- Network access: Use Domain to access the service over HTTP or HTTPS, exposed through Ingress or Gateway API. For Gateway API, a `Gateway` must be created in the instance namespace in advance, see [Gateway API Access](#gateway-api-access). For HTTPS with Ingress, select a TLS Secret or leave it empty to use the default certificate of the Ingress controller; with Gateway API, TLS is terminated by an `HTTPS` listener of the `Gateway`.
 
 Complete the deployment by filling in the relevant information according to the template prompts.
 
@@ -103,7 +62,7 @@ Complete the deployment by filling in the relevant information according to the 
 
 #### Resource Configuration
 
-Nexus is deployed using StatefulSet, containing 4 containers: 1 business container and 3 logging containers. When configuring resources, focus on the resources used by the business container, while the logging containers can be deployed with default configurations. Set the JVM memory according to the memory limit, as described in [JVM Memory Settings](#jvm-memory-settings).
+Nexus is deployed using StatefulSet, containing 4 containers: 1 business container and 3 logging containers. When configuring resources, focus on the resources used by the business container, while the logging containers can be deployed with default configurations.
 
 ```yaml
 spec:
@@ -117,18 +76,19 @@ spec:
           limits:
             cpu: 4
             memory: "8Gi"
-        env:
-          install4jAddVmParams: "-Xms3g -Xmx3g -XX:MaxDirectMemorySize=2g"
 ```
 
-For more information, refer to [Resource description in Nexus Chart](https://github.com/sonatype/nxrm3-ha-repository/blob/76.0.0/nxrm-ha/values.yaml#L95)
+For more information, refer to [Resource description in SonarQube Chart](https://github.com/sonatype/nxrm3-ha-repository/blob/76.0.0/nxrm-ha/values.yaml#L95)
 
 #### Network Configuration \{#network-configuration}
 
-Network configurations are categorized into two types:
+Network configurations are categorized into three types:
 
 - Network configuration based on ingress
+- Network configuration based on Gateway API
 - Network configuration based on NodePort
+
+##### Ingress Access
 
 Network configuration based on ingress supports both https and http protocols. An ingress controller needs to be deployed in the cluster in advance.
 
@@ -148,6 +108,92 @@ spec:
           hosts:
             - test-ingress-https.example.com
 ```
+
+##### Gateway API Access \{#gateway-api-access}
+
+In clusters that expose services through Gateway API instead of Ingress, Nexus can be exposed through an `HTTPRoute` attached to an existing `Gateway`. No ingress controller is needed.
+
+Prerequisites:
+
+1. The cluster has the Gateway API CRDs and a Gateway controller (for example Envoy Gateway) installed, and a `GatewayClass` is available:
+
+   ```bash
+   kubectl get gatewayclass
+   ```
+
+2. A `Gateway` exists with a listener that accepts the Nexus domain name and allows routes from the instance namespace. A minimal example in the instance namespace:
+
+   ```yaml
+   apiVersion: gateway.networking.k8s.io/v1
+   kind: Gateway
+   metadata:
+     name: nexus-gateway
+     namespace: <namespace>
+   spec:
+     gatewayClassName: <gateway-class>
+     listeners:
+       - name: http
+         protocol: HTTP
+         port: 80
+         allowedRoutes:
+           namespaces:
+             from: Same
+   ```
+
+   For HTTPS, add an `HTTPS` listener that terminates TLS with a certificate `Secret`. TLS is configured on the `Gateway`, not on the instance.
+
+Instance configuration:
+
+```yaml
+spec:
+  helmValues:
+    service:
+      nexus:
+        enabled: true
+        type: ClusterIP
+    ingress:
+      enabled: false
+    httpRoute:
+      enabled: true
+      parentRefs:
+        - name: nexus-gateway
+          # namespace: gateway-system # when the Gateway is in another namespace
+          # sectionName: http         # attach to one listener only
+      hostnames:
+        - nexus.example.com
+```
+
+| Field | Description |
+| --- | --- |
+| `httpRoute.parentRefs` | Required. The `Gateway`(s) the `HTTPRoute` attaches to. `namespace` defaults to the instance namespace. |
+| `httpRoute.hostnames` | Domain names to match. Defaults to `ingress.host` when empty. |
+| `httpRoute.path` | Path prefix to route, `/` by default. |
+| `httpRoute.timeouts` | Gateway API rule timeouts. Defaults to `request: "0s"`, which disables the total request timeout. Envoy-based Gateways otherwise end any request after 15 seconds, which breaks large downloads and slow proxy repository fetches. |
+| `httpRoute.annotations`, `httpRoute.labels` | Extra metadata for the `HTTPRoute`. |
+
+The `HTTPRoute` is named `<instance name>-nxrm-ha`. Check that it is accepted by the `Gateway`:
+
+```bash
+kubectl -n <namespace> get httproute <instance name>-nxrm-ha \
+  -o jsonpath='{range .status.parents[*].conditions[*]}{.type}={.status}{"\n"}{end}'
+```
+
+`Accepted=True` and `ResolvedRefs=True` are expected. Then point the domain name to the address of the `Gateway` (`kubectl -n <namespace> get gateway nexus-gateway`).
+
+The `Production Template` provides the same option: select `Gateway API` as the network access method and choose a `Gateway` in the instance namespace. Select `HTTPS` as the protocol when the `Gateway` has an `HTTPS` listener for the domain name, so that the instance address (`externalURL`) uses `https`. To use a `Gateway` in another namespace, such as one shared by several products, configure `httpRoute.parentRefs` with its `namespace` as shown above; the `Gateway` listener must allow routes from the instance namespace.
+
+The template builds the instance address as `<protocol>://<domain name>`, which assumes clients reach the `Gateway` on the default port (80 for HTTP, 443 for HTTPS). When clients use another port, for example a `Gateway` listener on port 8080 or a NodePort of the Envoy Service, include that port in `spec.externalURL`, either in the YAML shown in the confirmation step before the instance is created or by editing the instance afterwards:
+
+```yaml
+spec:
+  externalURL: http://nexus.example.com:30080
+```
+
+`externalURL` is the access address recorded for the instance; it does not change how the `Gateway` routes traffic.
+
+To move an existing instance from Ingress to Gateway API, see [Migrate an Existing Instance from Ingress to Gateway API](../howto/06_migrate_ingress_to_gateway.mdx).
+
+##### NodePort Access
 
 Network configuration based on NodePort:
 
@@ -272,7 +318,6 @@ spec:
             memory: 8Gi
         env:
           zeroDowntimeEnabled: true
-          install4jAddVmParams: "-Xms3g -Xmx3g -XX:MaxDirectMemorySize=2g"
       nodeSelector:
         kubernetes.io/hostname: node1
     service:
@@ -281,3 +326,9 @@ spec:
         nodePort: 30100
     hostPath: /tmp/nexus
 ```
+
+---
+
+Sonatype and Nexus Repository are trademarks of Sonatype, Inc.
+
+Alauda is an independent vendor. This product is not affiliated with, endorsed by, or sponsored by Sonatype, Inc. All trademarks are the property of their respective owners and are used here for identification purposes only.

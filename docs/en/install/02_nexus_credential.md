@@ -23,3 +23,9 @@ metadata:
   name: nexus-root-password
 type: Opaque
 ```
+
+---
+
+Sonatype and Nexus Repository are trademarks of Sonatype, Inc.
+
+Alauda is an independent vendor. This product is not affiliated with, endorsed by, or sponsored by Sonatype, Inc. All trademarks are the property of their respective owners and are used here for identification purposes only.

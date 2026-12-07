@@ -1,0 +1,143 @@
+---
+title: Migrate an Existing Instance from Ingress to Gateway API
+weight: 140
+---
+
+This article describes how to switch the web entry of an existing Nexus instance from Ingress to Gateway API (`HTTPRoute`), for example before the Ingress controller of the cluster is removed.
+
+Applicable scenarios:
+
+- The cluster is moving to Gateway API and the Ingress controller will be removed.
+- A new cluster only provides Gateway API, and an instance restored or migrated into it still uses the Ingress configuration.
+
+New instances can choose Gateway API directly. See [Gateway API Access](../install/03_nexus_deploy.md#gateway-api-access).
+
+## What Changes
+
+| Item | Ingress | Gateway API |
+| --- | --- | --- |
+| Web entry object | `Ingress` `<instance name>-nxrm-ha` | `HTTPRoute` `<instance name>-nxrm-ha` |
+| Entry address | Address of the Ingress controller | Address of the `Gateway` (`status.addresses`) |
+| Instance settings | `ingress.enabled: true` | `httpRoute.enabled: true`<br />`ingress.enabled: false` |
+| TLS | `ingress.tls` | `HTTPS` listener of the `Gateway` |
+| Domain name and Base URL | Unchanged | Unchanged |
+
+Repositories, components, users and other data are not affected. Only the routing objects change.
+
+## Prerequisites
+
+1. The cluster has the Gateway API CRDs and a Gateway controller installed, and a `GatewayClass` is available:
+
+   ```bash
+   kubectl get gatewayclass
+   ```
+
+2. A `Gateway` exists in the namespace of the instance, with a listener that accepts the instance domain name. A minimal example:
+
+   ```yaml
+   apiVersion: gateway.networking.k8s.io/v1
+   kind: Gateway
+   metadata:
+     name: nexus-gateway
+     namespace: <namespace>
+   spec:
+     gatewayClassName: <gateway-class>
+     listeners:
+       - name: http
+         protocol: HTTP
+         port: 80
+         allowedRoutes:
+           namespaces:
+             from: Same
+   ```
+
+   If the instance is accessed over HTTPS, add an `HTTPS` listener that uses the certificate from `ingress.tls`. Wait until the `Gateway` is programmed and has an address:
+
+   ```bash
+   kubectl -n <namespace> get gateway nexus-gateway
+   ```
+
+3. Back up the current instance definition so that it can be restored:
+
+   ```bash
+   kubectl -n <namespace> get nexus <instance name> -o yaml > nexus-before-gateway.yaml
+   ```
+
+## Steps
+
+The migration is done in two phases so that the instance stays reachable while DNS is switched.
+
+### Phase 1: Add the HTTPRoute Next to the Ingress
+
+Edit the instance and add `httpRoute`, keeping Ingress enabled:
+
+```bash
+kubectl -n <namespace> edit nexus <instance name>
+```
+
+```yaml
+spec:
+  helmValues:
+    httpRoute:
+      enabled: true
+      parentRefs:
+        - name: nexus-gateway # Gateway in the instance namespace
+      # hostnames defaults to ingress.host
+```
+
+After the instance is reconciled, check that the `HTTPRoute` is accepted:
+
+```bash
+kubectl -n <namespace> get httproute <instance name>-nxrm-ha \
+  -o jsonpath='{range .status.parents[*].conditions[*]}{.type}={.status}{"\n"}{end}'
+```
+
+`Accepted=True` and `ResolvedRefs=True` are expected. Then test the new entry without changing DNS, using the address of the `Gateway`:
+
+```bash
+GATEWAY_ADDRESS=$(kubectl -n <namespace> get gateway nexus-gateway -o jsonpath='{.status.addresses[0].value}')
+curl -s --resolve nexus.example.com:80:${GATEWAY_ADDRESS} http://nexus.example.com/service/rest/v1/status
+```
+
+An HTTP `200` response is expected. If the Envoy Service of the `Gateway` is a `NodePort`, use a node IP and the node port instead.
+
+### Phase 2: Switch DNS and Remove the Ingress
+
+1. Point the instance domain name to the address of the `Gateway` and wait for the old DNS records to expire.
+2. Disable Ingress in the instance:
+
+   ```yaml
+   spec:
+     helmValues:
+       ingress:
+         enabled: false
+       httpRoute:
+         enabled: true
+         parentRefs:
+           - name: nexus-gateway
+         hostnames:
+           - nexus.example.com
+   ```
+
+   Set `httpRoute.hostnames` explicitly, because the default comes from `ingress.host`.
+
+3. Check that the Ingress has been removed and the instance is still reachable:
+
+   ```bash
+   kubectl -n <namespace> get ingress
+   curl -s http://nexus.example.com/service/rest/v1/status
+   ```
+
+Also verify logging in to the web UI and pulling an artifact through a proxy repository.
+
+## Rollback
+
+Restore the backed-up definition. Remove server-side fields such as `metadata.resourceVersion`, `metadata.uid` and `status` from `nexus-before-gateway.yaml` first, then replace the instance with it:
+
+```bash
+kubectl replace -f nexus-before-gateway.yaml
+```
+
+Use `kubectl replace` rather than `kubectl apply`: `apply` keeps fields that were added with `kubectl edit` or `kubectl patch`, so `httpRoute` would stay enabled next to the restored Ingress.
+
+After the instance is reconciled, the Ingress is created again and the `HTTPRoute` is removed. Point DNS back to the Ingress controller address if it was changed.

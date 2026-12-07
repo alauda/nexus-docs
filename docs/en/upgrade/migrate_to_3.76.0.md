@@ -1,4 +1,4 @@
-# Nexus Migration Guide: 3.69.0 to 3.76.0 (Alauda Build of Nexus Operator Version v3.76.z)
+# Nexus Migration Guide: 3.69.0 to 3.76.0 (Alauda Toolchain Artifact Repository E1 Operator Version v3.76.z)
 
 ## Overview
 
@@ -6,7 +6,7 @@ This document provides detailed instructions for migrating Nexus Repository Mana
 
 ## Prerequisites
 
-- [Install Alauda Build of Nexus Operator v3.76.z version](../install/01_installation_guide.mdx)
+- [Install Alauda Toolchain Artifact Repository E1 Operator v3.76.z version](../install/01_installation_guide.mdx)
 - Ensure sufficient system resources are available for the upgrade
 - Use product functionality to upgrade Nexus to version 3.69.0
 
@@ -23,7 +23,7 @@ mkdir -p nexus-backup
 Set environment variables:
 
 ```bash
-export INSTANCE_NAME=<nexus instance name> 
+export INSTANCE_NAME=<nexus instance name>
 export INSTANCE_NAMESPACE=<nexus instance namespace>
 export POD_NAME=$(kubectl -n ${INSTANCE_NAMESPACE} get pod -l release=${INSTANCE_NAME} | grep ${INSTANCE_NAME} | awk '{print $1}')
 ```
@@ -158,7 +158,7 @@ kubectl -n ${INSTANCE_NAMESPACE} cp ${POD_NAME}:/nexus-data/blobs nexus-backup/b
 Set environment variables:
 
 ```bash
-export INSTANCE_NAME=<old nexus instance name> 
+export INSTANCE_NAME=<old nexus instance name>
 export INSTANCE_NAMESPACE=<old nexus instance namespace>
 export POD_NAME=$(kubectl -n ${INSTANCE_NAMESPACE} get pod -l release=${INSTANCE_NAME} | grep ${INSTANCE_NAME} | awk '{print $1}')
 ```
@@ -238,7 +238,7 @@ helmValues:
      nexus:
        enabled: true
        type: ClusterIP
-   
+
    ingress:
      enabled: true
      host: <domain>
@@ -254,7 +254,7 @@ helmValues:
 Set new instance variables:
 
 ```bash
-export INSTANCE_NAME=<new nexus instance name> 
+export INSTANCE_NAME=<new nexus instance name>
 export INSTANCE_NAMESPACE=<new nexus instance namespace>
 export POD_NAME=$(kubectl -n ${INSTANCE_NAMESPACE} get pod -l app.kubernetes.io/instance=${INSTANCE_NAME} | grep ${INSTANCE_NAME} | awk '{print $1}')
 ```
@@ -262,7 +262,7 @@ export POD_NAME=$(kubectl -n ${INSTANCE_NAMESPACE} get pod -l app.kubernetes.io/
 Clear existing data. The new instance creates an empty database and blob directory on its first start, so this step is required even when the data volume is new:
 
 ```bash
-kubectl -n ${INSTANCE_NAMESPACE} exec -it ${POD_NAME} -- rm -rf /nexus-data/blobs /nexus-data/db/nexus.mv.db 
+kubectl -n ${INSTANCE_NAMESPACE} exec -it ${POD_NAME} -- rm -rf /nexus-data/blobs /nexus-data/db/nexus.mv.db
 ```
 
 Import backup data:
@@ -295,3 +295,9 @@ Then restart the Nexus Pod.
 3. Post-migration cleanup:
    - Remove old instance after successful verification (requires reinstalling the old version operator to complete old instance resource cleanup)
    - Archive backups according to retention policy
+
+---
+
+Sonatype and Nexus Repository are trademarks of Sonatype, Inc.
+
+Alauda is an independent vendor. This product is not affiliated with, endorsed by, or sponsored by Sonatype, Inc. All trademarks are the property of their respective owners and are used here for identification purposes only.
